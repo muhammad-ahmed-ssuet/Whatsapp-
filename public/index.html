@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Message Scheduler</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --panel-bg: rgba(20, 28, 48, 0.45);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-color: #3b82f6;
+      --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.12) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 2.5rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    /* Header styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      font-size: 2.25rem;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-area h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .logo-area h1 span {
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--success);
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      font-weight: 500;
+      font-size: 0.875rem;
+    }
+
+    .status-badge i {
+      font-size: 0.75rem;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { opacity: 0.3; }
+    }
+
+    /* Layout Grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* Glassmorphic Panel Base */
+    .panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 1.25rem;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .panel-title i {
+      color: var(--accent-color);
+    }
+
+    /* Contacts Column */
+    .search-box {
+      position: relative;
+      margin-bottom: 1.25rem;
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    .search-box input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem 0.75rem 2.5rem;
+      border-radius: 0.75rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent-color);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+    }
+
+    .contacts-list {
+      max-height: 560px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-right: 0.25rem;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .contact-card {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .contact-card:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .contact-card.selected {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .contact-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: #fff;
+      font-size: 1.1rem;
+    }
+
+    .contact-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .contact-name {
+      font-weight: 500;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .contact-phone {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Right Column Stack */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input-container {
+      position: relative;
+    }
+
+    .selected-contact-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed var(--border-color);
+      border-radius: 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    .selected-contact-preview.none {
+      color: var(--text-muted);
+      border-style: dashed;
+    }
+
+    .selected-contact-preview.active {
+      color: var(--text-main);
+      border-style: solid;
+      border-color: rgba(59, 130, 246, 0.3);
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .form-textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      resize: vertical;
+      min-height: 100px;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-textarea:focus {
+      border-color: var(--accent-color);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .form-date-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .form-date-input:focus {
+      border-color: var(--accent-color);
+    }
+
+    /* Quick Presets styling */
+    .presets-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.5rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .preset-btn:hover {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: var(--accent-color);
+    }
+
+    /* Button Action styling */
+    .btn-submit {
+      width: 100%;
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      padding: 0.85rem;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-submit:hover {
+      opacity: 0.95;
+    }
+
+    .btn-submit:active {
+      transform: scale(0.98);
+    }
+
+    /* Queue Table / List */
+    .queue-container {
+      max-height: 400px;
+      overflow-y: auto;
+      border-radius: 0.75rem;
+    }
+
+    .queue-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .queue-table th {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .queue-table td {
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .queue-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Queue Badge styling */
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge.pending {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .badge.sent {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .badge.failed {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .badge.cancelled {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-cancel {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.35rem;
+      border-radius: 0.35rem;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transform: translateY(150%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+    }
+
+    .toast.success i { color: var(--success); }
+    .toast.error i { color: var(--danger); }
+
+    /* Empty state */
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state i {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.5;
+    }
+
+    /* Responsiveness */
+    @media (max-width: 900px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+      body {
+        padding: 1.5rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="logo-area">
+        <i class="fa-brands fa-whatsapp logo-icon"></i>
+        <h1>Scheduler<span>Pro</span></h1>
+      </div>
+      <div class="status-badge" id="botStatus">
+        <i class="fa-solid fa-circle"></i>
+        <span>Bot Live</span>
+      </div>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- Left Column: Contacts -->
+      <section class="panel">
+        <div class="panel-title">
+          <i class="fa-solid fa-address-book"></i>
+          <h2>WhatsApp Contacts</h2>
+        </div>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="contactSearch" placeholder="Search contacts by name/phone...">
+        </div>
+        <div class="contacts-list" id="contactsContainer">
+          <div class="empty-state">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <p>Loading contacts...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column Stack -->
+      <div class="right-stack">
+        <!-- Top Panel: Form -->
+        <section class="panel">
+          <div class="panel-title">
+            <i class="fa-solid fa-clock"></i>
+            <h2>Schedule Message</h2>
+          </div>
+          
+          <form id="scheduleForm">
+            <div class="form-group">
+              <span class="form-label">Recipient</span>
+              <div id="selectedContactDisplay" class="selected-contact-preview none">
+                <i class="fa-solid fa-user"></i> Select a contact from the left list
+              </div>
+              <input type="hidden" id="selectedJid">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="messageText">Message Content</label>
+              <textarea id="messageText" class="form-textarea" placeholder="Type message in Roman Urdu or English..." required></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="scheduleTime">Delivery Date & Time</label>
+                <input type="datetime-local" id="scheduleTime" class="form-date-input" required>
+                
+                <div class="presets-container">
+                  <button type="button" class="preset-btn" onclick="applyPreset('tomorrow-morning')">
+                    <i class="fa-solid fa-mug-hot"></i> Tomorrow Morning
+                  </button>
+                  <button type="button" class="preset-btn" onclick="applyPreset('tonight')">
+                    <i class="fa-solid fa-moon"></i> Tonight 9 PM
+                  </button>
+                  <button type="button" class="preset-btn" onclick="applyPreset('hour')">
+                    <i class="fa-solid fa-bolt"></i> In 1 Hour
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group" style="align-self: end; margin-bottom: 1.25rem;">
+                <button type="submit" class="btn-submit">
+                  <i class="fa-solid fa-paper-plane"></i> Schedule Message
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Bottom Panel: Queue -->
+        <section class="panel">
+          <div class="panel-title" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <i class="fa-solid fa-list-check"></i>
+              <h2>Scheduled Queue</h2>
+            </div>
+            <button class="preset-btn" onclick="fetchQueue()" title="Refresh Queue">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+          </div>
+
+          <div class="queue-container">
+            <table class="queue-table" id="queueTable">
+              <thead>
+                <tr>
+                  <th>Recipient</th>
+                  <th>Message Preview</th>
+                  <th>Send Date & Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="queueContainer">
+                <tr>
+                  <td colspan="5" class="empty-state">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <p>Loading scheduled messages...</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Element -->
+  <div id="toast" class="toast">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toastMsg">Action completed successfully</span>
+  </div>
+
+  <script>
+    // State management
+    let contacts = [];
+    let scheduledMessages = [];
+    let selectedContact = null;
+
+    // Elements
+    const contactsContainer = document.getElementById('contactsContainer');
+    const contactSearch = document.getElementById('contactSearch');
+    const selectedContactDisplay = document.getElementById('selectedContactDisplay');
+    const selectedJidInput = document.getElementById('selectedJid');
+    const scheduleForm = document.getElementById('scheduleForm');
+    const messageText = document.getElementById('messageText');
+    const scheduleTime = document.getElementById('scheduleTime');
+    const queueContainer = document.getElementById('queueContainer');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // Page Load
+    window.addEventListener('DOMContentLoaded', () => {
+      // Set default minimum date-time selector to now + 1 min
+      const now = new Date();
+      now.setMinutes(now.getMinutes() + 1);
+      const isoString = now.toISOString().slice(0, 16);
+      scheduleTime.min = isoString;
+      scheduleTime.value = isoString;
+
+      // Fetch initial data
+      fetchContacts();
+      fetchQueue();
+
+      // Set intervals to keep queue up-to-date
+      setInterval(fetchQueue, 5000);
+    });
+
+    // Fetch contacts
+    async function fetchContacts() {
+      try {
+        const res = await fetch('/api/contacts');
+        const json = await res.json();
+        if (json.success) {
+          contacts = json.data;
+          renderContacts();
+        }
+      } catch (err) {
+        showToast('Error loading contacts', 'error');
+      }
+    }
+
+    // Fetch queue
+    async function fetchQueue() {
+      try {
+        const res = await fetch('/api/scheduled');
+        const json = await res.json();
+        if (json.success) {
+          scheduledMessages = json.data;
+          renderQueue();
+        }
+      } catch (err) {
+        showToast('Error loading queue', 'error');
+      }
+    }
+
+    // Render contacts
+    function renderContacts() {
+      const query = contactSearch.value.toLowerCase().trim();
+      const filtered = contacts.filter(c => 
+        (c.pushName && c.pushName.toLowerCase().includes(query)) ||
+        (c.customName && c.customName.toLowerCase().includes(query)) ||
+        (c.phone && c.phone.includes(query)) ||
+        c.jid.includes(query)
+      );
+
+      if (filtered.length === 0) {
+        contactsContainer.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-solid fa-user-slash"></i>
+            <p>No contacts found.</p>
+          </div>
+        `;
+        return;
+      }
+
+      contactsContainer.innerHTML = filtered.map(c => {
+        const displayName = c.customName || c.pushName || 'Unknown Contact';
+        const isSelected = selectedContact && selectedContact.jid === c.jid;
+        const initials = displayName.slice(0, 2).toUpperCase();
+
+        return `
+          <div class="contact-card ${isSelected ? 'selected' : ''}" onclick="selectContact(${JSON.stringify(c).replace(/"/g, '&quot;')})">
+            <div class="contact-avatar">${initials}</div>
+            <div class="contact-info">
+              <div class="contact-name">${displayName}</div>
+              <div class="contact-phone">+${c.phone || c.jid.split('@')[0]}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Search contacts filter
+    contactSearch.addEventListener('input', renderContacts);
+
+    // Select Contact card
+    window.selectContact = function(contact) {
+      selectedContact = contact;
+      const displayName = contact.customName || contact.pushName || 'Unknown Contact';
+      
+      selectedContactDisplay.innerHTML = `<i class="fa-solid fa-circle-user" style="color: var(--accent-color);"></i> Selected: <strong>${displayName}</strong> (+${contact.phone || contact.jid.split('@')[0]})`;
+      selectedContactDisplay.className = 'selected-contact-preview active';
+      selectedJidInput.value = contact.jid;
+
+      renderContacts();
+    }
+
+    // Presets handler
+    window.applyPreset = function(presetType) {
+      const targetDate = new Date();
+
+      if (presetType === 'tomorrow-morning') {
+        targetDate.setDate(targetDate.getDate() + 1);
+        targetDate.setHours(9, 0, 0, 0); // Tomorrow at 9:00 AM
+      } else if (presetType === 'tonight') {
+        targetDate.setHours(21, 0, 0, 0); // Tonight at 9:00 PM
+        // If 9 PM has passed today, move to tomorrow night
+        if (targetDate.getTime() <= Date.now()) {
+          targetDate.setDate(targetDate.getDate() + 1);
+        }
+      } else if (presetType === 'hour') {
+        targetDate.setHours(targetDate.getHours() + 1); // 1 hour from now
+      }
+
+      // Format to datetime-local expected string: YYYY-MM-DDTHH:MM
+      const offset = targetDate.getTimezoneOffset();
+      const localTime = new Date(targetDate.getTime() - (offset * 60 * 1000));
+      scheduleTime.value = localTime.toISOString().slice(0, 16);
+      showToast('Preset time applied');
+    }
+
+    // Form submission
+    scheduleForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const jid = selectedJidInput.value;
+      const text = messageText.value.trim();
+      const datetime = scheduleTime.value;
+
+      if (!jid) {
+        showToast('Please select a contact first', 'error');
+        return;
+      }
+
+      if (new Date(datetime).getTime() <= Date.now()) {
+        showToast('Selected time must be in the future', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jid, messageText: text, scheduledAt: datetime })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          showToast('Message scheduled successfully!');
+          // Reset form fields
+          messageText.value = '';
+          selectedContact = null;
+          selectedContactDisplay.innerHTML = `<i class="fa-solid fa-user"></i> Select a contact from the left list`;
+          selectedContactDisplay.className = 'selected-contact-preview none';
+          selectedJidInput.value = '';
+          
+          fetchQueue();
+          renderContacts();
+        } else {
+          showToast(json.error || 'Failed to schedule message', 'error');
+        }
+      } catch (err) {
+        showToast('Server connection failed', 'error');
+      }
+    });
+
+    // Cancel scheduled message
+    window.cancelMessage = async function(id) {
+      if (!confirm('Are you sure you want to cancel this message?')) return;
+
+      try {
+        const res = await fetch('/api/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          showToast('Message cancelled successfully');
+          fetchQueue();
+        } else {
+          showToast(json.error || 'Failed to cancel message', 'error');
+        }
+      } catch (err) {
+        showToast('Server connection failed', 'error');
+      }
+    }
+
+    // Render queue list
+    function renderQueue() {
+      if (scheduledMessages.length === 0) {
+        queueContainer.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              <i class="fa-solid fa-calendar-xmark"></i>
+              <p>No messages in the queue.</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      queueContainer.innerHTML = scheduledMessages.map(m => {
+        const recipientName = m.contact?.customName || m.contact?.pushName || m.jid.split('@')[0];
+        const dateStr = new Date(m.scheduledAt).toLocaleString();
+        
+        let cancelBtn = '';
+        if (m.status === 'PENDING') {
+          cancelBtn = `
+            <button class="btn-cancel" onclick="cancelMessage('${m.id}')" title="Cancel delivery">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
+        } else {
+          cancelBtn = `<span style="color: var(--text-muted); font-size: 0.85rem;">—</span>`;
+        }
+
+        const previewText = m.messageText.length > 50 ? m.messageText.slice(0, 50) + '...' : m.messageText;
+
+        return `
+          <tr>
+            <td>
+              <strong>${recipientName}</strong>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">+${m.jid.split('@')[0]}</div>
+            </td>
+            <td>${previewText}</td>
+            <td>${dateStr}</td>
+            <td>
+              <span class="badge ${m.status.toLowerCase()}">${m.status}</span>
+            </td>
+            <td>${cancelBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Show Toast notifications
+    function showToast(msg, type = 'success') {
+      toastMsg.innerText = msg;
+      toast.className = `toast show ${type}`;
+      
+      const icon = toast.querySelector('i');
+      if (type === 'success') {
+        icon.className = 'fa-solid fa-circle-check';
+      } else {
+        icon.className = 'fa-solid fa-circle-exclamation';
+      }
+
+      setTimeout(() => {
+        toast.className = 'toast';
+      }, 3500);
+    }
+  </script>
+</body>
+</html>

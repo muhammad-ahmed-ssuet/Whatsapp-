@@ -1,0 +1,19 @@
+# ── Node ──────────────────────────────────────────────
+node_modules/
+dist/
+
+# ── Environment ───────────────────────────────────────
+.env
+
+# ── WhatsApp session (never commit credentials) ───────
+auth_sessions/
+
+# ── Logs ──────────────────────────────────────────────
+*.log
+logs/
+
+# ── OS / Editor ───────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

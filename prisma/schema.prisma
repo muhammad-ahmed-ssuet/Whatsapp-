@@ -1,0 +1,135 @@
+// This is your Prisma schema file.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONTACTS
+// Stores every WhatsApp contact the bot has interacted with.
+// ─────────────────────────────────────────────────────────────────────────────
+model Contact {
+  id         String  @id @default(cuid())
+  jid        String  @unique // e.g. "923001234567@s.whatsapp.net"
+  pushName   String? // Name as shown in WhatsApp (set by the contact)
+  customName String? // Name you assign manually
+  phone      String? // E.164-style phone number extracted from JID
+  isBlocked  Boolean @default(false) // Suppress replies for blocked contacts
+  notes      String? // Free-form notes about this contact
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  scheduledMessages   ScheduledMessage[]
+  conversationHistory ConversationHistory[]
+
+  @@map("contacts")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCHEDULED MESSAGES
+// Jobs queued for future delivery. BullMQ (Phase 3) reads this table.
+// ─────────────────────────────────────────────────────────────────────────────
+model ScheduledMessage {
+  id          String        @id @default(cuid())
+  jid         String // Recipient JID (DM or group)
+  messageText String // Text content to send
+  status      MessageStatus @default(PENDING)
+  scheduledAt DateTime // When to send
+  sentAt      DateTime? // Populated on successful delivery
+  error       String? // Error message if status = FAILED
+  bullJobId   String? // BullMQ job ID — used to cancel the job
+
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, scheduledAt]) // Fast lookup for the scheduler worker
+  @@index([jid])
+  @@map("scheduled_messages")
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTO-REPLY RULES
+// Rule engine (Phase 4). Keyword/regex triggers → canned response.
+// ─────────────────────────────────────────────────────────────────────────────
+model AutoReplyRule {
+  id           String      @id @default(cuid())
+  name         String // Human-readable label, e.g. "Busy Reply"
+  triggerType  TriggerType @default(KEYWORD)
+  triggerValue String // The keyword, regex pattern, or "*" for ANY
+  response     String // The message to send when this rule matches
+  isActive     Boolean     @default(true)
+  priority     Int         @default(0) // Higher number = evaluated first
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, priority(sort: Desc)]) // Fast rule lookup
+  @@map("auto_reply_rules")
+}
+
+enum TriggerType {
+  KEYWORD // Case-insensitive substring match
+  REGEX // Full regex pattern match
+  ANY // Matches every incoming message (catch-all/fallback)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONVERSATION HISTORY
+// Stores message history per JID. Fed into the LLM context window (Phase 5).
+// ─────────────────────────────────────────────────────────────────────────────
+model ConversationHistory {
+  id        String @id @default(cuid())
+  jid       String // The conversation this message belongs to
+  role      Role // Who sent it: USER (them) or ASSISTANT (bot)
+  content   String // The message text
+  messageId String? @unique // Baileys message ID — prevents duplicate inserts
+
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([jid, createdAt]) // Fast context retrieval: latest N messages for a JID
+  @@map("conversation_history")
+}
+
+enum Role {
+  USER      // Message from the human contact
+  ASSISTANT // Message sent by the bot
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MEMORIES
+// Long-term semantic memory extracted from conversations.
+// Embeddings stored as JSON float arrays; similarity computed in JS.
+// ─────────────────────────────────────────────────────────────────────────────
+model Memory {
+  id        String @id @default(cuid())
+  jid       String // Which conversation this memory belongs to
+  fact      String // The extracted fact in plain text, e.g. "User's budget is 5000"
+  embedding String @db.Text // JSON-encoded float[] from Jina AI embedding API
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([jid])       // Fast lookup of all memories for a contact
+  @@index([createdAt]) // Allow pruning old memories
+  @@map("memories")
+}
